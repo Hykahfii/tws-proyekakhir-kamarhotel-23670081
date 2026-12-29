@@ -1,0 +1,731 @@
+openapi: 3.0.3
+info:
+  title: API Reservasi Hotel — Proyek Akhir TWS
+  version: 1.0.0
+  description: |
+    REST API Reservasi Hotel berbasis PHP + MySQL/MariaDB + PDO (melanjutkan UTS Kamar Hotel `/kamar`).
+    - **Mahasiswa**: AL FATH MAULANA KAHFI (NIM: `23670081`)
+    - **Role (3 jenis)**: `admin`, `resepsionis`, `tamu` (pendaftaran baru otomatis `tamu`).
+    - **Kepemilikan data**: Role `tamu` hanya boleh melihat, mengubah, atau menghapus `/reservasi` miliknya sendiri.
+    - **API Pihak Ketiga**: ExchangeRate-API Open Access (`/kamar/{id}/kurs`) & Nager.Date (`/reservasi/cek-libur`).
+
+    ### Matriks Akses Ringkas
+    | Endpoint | admin | resepsionis | tamu |
+    | :--- | :---: | :---: | :---: |
+    | `POST /auth/register`, `POST /auth/login` | Publik | Publik | Publik |
+    | `GET /auth/me` | Ya | Ya | Ya |
+    | `GET /users`, `PATCH /users/{id}/role` | Ya | 403 | 403 |
+    | `GET /kamar`, `GET /kamar/{id}`, `GET /kamar/{id}/kurs` | Ya | Ya | Ya |
+    | `POST /kamar`, `PUT /kamar/{id}` | Ya | Ya | 403 |
+    | `DELETE /kamar/{id}` | Ya | 403 | 403 |
+    | `GET/POST/PUT/PATCH/DELETE /reservasi` | Semua | Semua | Milik sendiri |
+    | `GET /reservasi/cek-libur` | Ya | Ya | Ya |
+    | `GET /logs` | Ya | 403 | 403 |
+
+servers:
+  - url: http://localhost/tws/proyek-akhir-23670081/server
+    description: Server Lokal MAMP macOS (subfolder tws)
+  - url: http://localhost:8080
+    description: Server Docker Compose (Bonus P13)
+
+tags:
+  - name: Info
+    description: Pemeriksaan status server
+  - name: Auth
+    description: F1 Pendaftaran & F3 Login JWT
+  - name: Users
+    description: F2 Manajemen pengguna dan role (khusus admin)
+  - name: Kamar
+    description: F4 CRUD Kamar Hotel (objek UTS) & F6 Kurs Mata Uang
+  - name: Reservasi
+    description: F4 CRUD Reservasi berelasi + kepemilikan data & F6 Cek Hari Libur
+  - name: Logs
+    description: F5 Riwayat log API dan panggilan API pihak ketiga (khusus admin)
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Masukkan token JWT yang diperoleh dari `POST /auth/login`
+
+  schemas:
+    ErrorResponse:
+      type: object
+      properties:
+        status:
+          type: string
+          example: error
+        pesan:
+          type: string
+          example: Akses ditolak.
+
+    ValidationErrorResponse:
+      type: object
+      properties:
+        status:
+          type: string
+          example: error
+        pesan:
+          type: string
+          example: Validasi gagal.
+        errors:
+          type: object
+          additionalProperties:
+            type: string
+
+    RegisterRequest:
+      type: object
+      required: [nama, username, email, password]
+      properties:
+        nama:
+          type: string
+          example: Andi Wijaya
+        username:
+          type: string
+          minLength: 4
+          maxLength: 30
+          example: andi2026
+        email:
+          type: string
+          format: email
+          example: andi@email.com
+        password:
+          type: string
+          minLength: 8
+          example: Password123
+
+    LoginRequest:
+      type: object
+      required: [username, password]
+      properties:
+        username:
+          type: string
+          example: admin
+        password:
+          type: string
+          example: Admin123!
+
+    User:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        nama:
+          type: string
+          example: Al Fath Maulana Kahfi
+        username:
+          type: string
+          example: admin
+        email:
+          type: string
+          example: admin@hotelkahfi.id
+        role:
+          type: string
+          enum: [admin, resepsionis, tamu]
+          example: admin
+        created_at:
+          type: string
+          example: "2026-12-22 10:00:00"
+
+    KamarInput:
+      type: object
+      required: [no_kamar, tipe, harga_per_malam]
+      properties:
+        no_kamar:
+          type: string
+          example: "401"
+        tipe:
+          type: string
+          example: Executive Suite
+        harga_per_malam:
+          type: integer
+          example: 1500000
+        kapasitas:
+          type: integer
+          default: 2
+          example: 3
+        status:
+          type: string
+          enum: [tersedia, terisi, perawatan]
+          default: tersedia
+
+    Kamar:
+      allOf:
+        - $ref: '#/components/schemas/KamarInput'
+        - type: object
+          properties:
+            id:
+              type: integer
+              example: 1
+            created_at:
+              type: string
+              example: "2026-12-22 10:00:00"
+
+    ReservasiInput:
+      type: object
+      required: [kamar_id, tanggal_checkin, tanggal_checkout]
+      properties:
+        kamar_id:
+          type: integer
+          example: 1
+        tanggal_checkin:
+          type: string
+          format: date
+          example: "2027-03-10"
+        tanggal_checkout:
+          type: string
+          format: date
+          example: "2027-03-12"
+        catatan:
+          type: string
+          example: Minta kamar bebas asap rokok
+
+    ReservasiUpdate:
+      type: object
+      properties:
+        tanggal_checkin:
+          type: string
+          format: date
+          example: "2027-03-10"
+        tanggal_checkout:
+          type: string
+          format: date
+          example: "2027-03-13"
+        status:
+          type: string
+          enum: [pending, confirmed, checkin, checkout, batal]
+          example: confirmed
+        catatan:
+          type: string
+          example: Dikonfirmasi oleh resepsionis
+
+    Reservasi:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        user_id:
+          type: integer
+          example: 3
+        nama_tamu:
+          type: string
+          example: Budi Santoso
+        username:
+          type: string
+          example: tamu1
+        kamar_id:
+          type: integer
+          example: 1
+        no_kamar:
+          type: string
+          example: "101"
+        tipe_kamar:
+          type: string
+          example: Standard
+        harga_per_malam:
+          type: integer
+          example: 450000
+        tanggal_checkin:
+          type: string
+          format: date
+          example: "2026-12-28"
+        tanggal_checkout:
+          type: string
+          format: date
+          example: "2026-12-30"
+        total_harga:
+          type: integer
+          example: 900000
+        status:
+          type: string
+          enum: [pending, confirmed, checkin, checkout, batal]
+        catatan:
+          type: string
+          nullable: true
+        created_at:
+          type: string
+
+paths:
+  /:
+    get:
+      tags: [Info]
+      summary: Health check dan info API
+      responses:
+        '200':
+          description: Server aktif
+
+  /auth/register:
+    post:
+      tags: [Auth]
+      summary: Pendaftaran akun baru (otomatis role tamu)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+      responses:
+        '201':
+          description: Akun berhasil dibuat (tanpa field password)
+        '409':
+          description: Username atau email sudah terdaftar
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Validasi input gagal
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+
+  /auth/login:
+    post:
+      tags: [Auth]
+      summary: Login dan dapatkan token JWT (berlaku maks 1 jam, ada rate limit)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Login berhasil, mengembalikan JWT dan profil pengguna
+        '401':
+          description: Username atau password salah (pesan seragam)
+        '422':
+          description: Username atau password kosong
+        '429':
+          description: Terlalu banyak percobaan login gagal (rate limit)
+
+  /auth/me:
+    get:
+      tags: [Auth]
+      summary: Melihat profil pengguna yang sedang login
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Profil pengguna aktif beserta waktu kedaluwarsa token
+        '401':
+          description: Token tidak ada, rusak, atau kedaluwarsa
+
+  /users:
+    get:
+      tags: [Users]
+      summary: Daftar semua pengguna (khusus admin)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: role
+          in: query
+          schema:
+            type: string
+            enum: [admin, resepsionis, tamu]
+      responses:
+        '200':
+          description: Daftar pengguna berhasil diambil
+        '401':
+          description: Belum login
+        '403':
+          description: Ditolak selain admin
+
+  /users/{id}/role:
+    patch:
+      tags: [Users]
+      summary: Ubah role pengguna (khusus admin)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [role]
+              properties:
+                role:
+                  type: string
+                  enum: [admin, resepsionis, tamu]
+      responses:
+        '200':
+          description: Role berhasil diperbarui
+        '400':
+          description: Admin mencoba menurunkan role dirinya sendiri
+        '403':
+          description: Bukan admin
+        '404':
+          description: Pengguna tidak ditemukan
+        '422':
+          description: Nilai role tidak valid
+
+  /kamar:
+    get:
+      tags: [Kamar]
+      summary: Daftar kamar hotel dengan paginasi, pencarian, filter, dan pengurutan
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 10
+        - name: q
+          in: query
+          description: Kata kunci pencarian nomor kamar, tipe, atau status
+          schema:
+            type: string
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [tersedia, terisi, perawatan]
+        - name: sort
+          in: query
+          description: Kolom urut (awali '-' untuk DESC, mis. -harga_per_malam)
+          schema:
+            type: string
+            example: -harga_per_malam
+      responses:
+        '200':
+          description: Daftar kamar beserta meta paginasi
+        '401':
+          description: Belum login
+    post:
+      tags: [Kamar]
+      summary: Tambah kamar baru (admin & resepsionis)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/KamarInput'
+      responses:
+        '201':
+          description: Kamar berhasil ditambahkan
+        '403':
+          description: Ditolak untuk role tamu
+        '409':
+          description: Nomor kamar sudah digunakan
+        '422':
+          description: Validasi kamar gagal
+
+  /kamar/{id}:
+    get:
+      tags: [Kamar]
+      summary: Detail satu kamar
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Detail kamar ditemukan
+        '404':
+          description: Kamar tidak ditemukan
+    put:
+      tags: [Kamar]
+      summary: Ubah data kamar (admin & resepsionis)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/KamarInput'
+      responses:
+        '200':
+          description: Kamar berhasil diperbarui
+        '403':
+          description: Ditolak untuk role tamu
+        '404':
+          description: Kamar tidak ditemukan
+        '409':
+          description: Nomor kamar bentrok dengan kamar lain
+        '422':
+          description: Validasi gagal
+    delete:
+      tags: [Kamar]
+      summary: Hapus kamar (khusus admin)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Kamar berhasil dihapus
+        '403':
+          description: Ditolak selain admin
+        '404':
+          description: Kamar tidak ditemukan
+        '409':
+          description: Kamar masih memiliki data reservasi terkait
+
+  /kamar/{id}/kurs:
+    get:
+      tags: [Kamar]
+      summary: Konversi harga kamar IDR ke USD/EUR/SGD/MYR (ExchangeRate-API)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: refresh
+          in: query
+          description: Isi 1 untuk memaksa ambil kurs terbaru melewati cache
+          schema:
+            type: string
+            enum: ["1"]
+      responses:
+        '200':
+          description: Estimasi harga dalam mata uang asing + atribusi sumber
+        '404':
+          description: Kamar tidak ditemukan
+        '503':
+          description: API kurs pihak ketiga tidak tersedia dan belum ada cache cadangan
+
+  /reservasi:
+    get:
+      tags: [Reservasi]
+      summary: Daftar reservasi (tamu hanya melihat milik sendiri; admin/resepsionis melihat semua)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 10
+        - name: q
+          in: query
+          schema:
+            type: string
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [pending, confirmed, checkin, checkout, batal]
+        - name: sort
+          in: query
+          schema:
+            type: string
+            default: -id
+      responses:
+        '200':
+          description: Daftar reservasi beserta meta paginasi dan scope kepemilikan
+    post:
+      tags: [Reservasi]
+      summary: Buat reservasi kamar baru (total harga dihitung otomatis, cek bentrok jadwal)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReservasiInput'
+      responses:
+        '201':
+          description: Reservasi berhasil dibuat
+        '404':
+          description: Kamar tidak ditemukan
+        '409':
+          description: Jadwal bentrok atau kamar dalam perawatan
+        '422':
+          description: Validasi tanggal gagal
+
+  /reservasi/cek-libur:
+    get:
+      tags: [Reservasi]
+      summary: Cek hari libur nasional Indonesia & rekomendasi tarif (Nager.Date API)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: tanggal
+          in: query
+          required: false
+          description: Format YYYY-MM-DD (default hari ini)
+          schema:
+            type: string
+            format: date
+            example: "2026-08-17"
+        - name: refresh
+          in: query
+          schema:
+            type: string
+            enum: ["1"]
+      responses:
+        '200':
+          description: Status hari libur nasional, akhir pekan, dan rekomendasi tarif
+        '422':
+          description: Format tanggal tidak valid
+        '503':
+          description: API Nager.Date tidak tersedia dan belum ada cache cadangan
+
+  /reservasi/{id}:
+    get:
+      tags: [Reservasi]
+      summary: Detail satu reservasi (tamu hanya boleh mengakses milik sendiri)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Detail reservasi ditemukan
+        '403':
+          description: Tamu mencoba mengakses reservasi milik pengguna lain
+        '404':
+          description: Reservasi tidak ditemukan
+    put:
+      tags: [Reservasi]
+      summary: Ubah reservasi (tamu hanya milik sendiri & hanya boleh membatalkan)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReservasiUpdate'
+      responses:
+        '200':
+          description: Reservasi berhasil diperbarui
+        '403':
+          description: Melanggar kepemilikan data atau tamu mencoba konfirmasi sendiri
+        '404':
+          description: Reservasi tidak ditemukan
+        '409':
+          description: Tanggal baru bentrok dengan reservasi lain
+    patch:
+      tags: [Reservasi]
+      summary: Perbarui sebagian field/status reservasi
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReservasiUpdate'
+      responses:
+        '200':
+          description: Reservasi berhasil diperbarui
+        '403':
+          description: Ditolak (kepemilikan data / role)
+        '404':
+          description: Reservasi tidak ditemukan
+    delete:
+      tags: [Reservasi]
+      summary: Hapus reservasi (tamu hanya milik sendiri)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Reservasi berhasil dihapus
+        '403':
+          description: Tamu mencoba menghapus reservasi milik orang lain
+        '404':
+          description: Reservasi tidak ditemukan
+
+  /logs:
+    get:
+      tags: [Logs]
+      summary: Riwayat log API dan panggilan API pihak ketiga (khusus admin)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+        - name: status
+          in: query
+          description: Filter kode HTTP (mis. 200, 401, 403)
+          schema:
+            type: integer
+        - name: username
+          in: query
+          schema:
+            type: string
+        - name: tipe
+          in: query
+          schema:
+            type: string
+            enum: [api, third_party]
+      responses:
+        '200':
+          description: Daftar log beserta durasi_ms dan meta paginasi
+        '403':
+          description: Ditolak selain admin

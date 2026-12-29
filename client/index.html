@@ -1,0 +1,912 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hotel Kahfi — Aplikasi Reservasi Hotel (23670081)</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --navy: #0f172a;
+      --navy-2: #1e293b;
+      --primary: #0284c7;
+      --primary-hover: #0369a1;
+      --success: #15803d;
+      --warning: #b45309;
+      --danger: #dc2626;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --radius: 12px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      background: linear-gradient(135deg, var(--navy), var(--navy-2));
+      color: #fff;
+      padding: 16px 20px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, .18);
+    }
+    .header-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .brand h1 { margin: 0; font-size: 18px; letter-spacing: .2px; }
+    .brand small { color: #cbd5e1; font-size: 12px; }
+    .header-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+    .badge-admin { background: #fef3c7; color: #92400e; }
+    .badge-resepsionis { background: #dbeafe; color: #1e40af; }
+    .badge-tamu { background: #dcfce7; color: #166534; }
+    .badge-tersedia, .badge-confirmed, .badge-200, .badge-201 { background: #dcfce7; color: #166534; }
+    .badge-terisi, .badge-pending, .badge-checkin { background: #fef3c7; color: #92400e; }
+    .badge-perawatan, .badge-batal, .badge-err { background: #fee2e2; color: #991b1b; }
+    .badge-checkout { background: #e2e8f0; color: #334155; }
+
+    .container { max-width: 1120px; margin: 20px auto; padding: 0 16px 40px; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      margin-bottom: 18px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, .05);
+    }
+    .card h2, .card h3 { margin-top: 0; }
+    .auth-wrap { max-width: 460px; margin: 28px auto; }
+    .tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+    }
+    .tab-btn {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 14px;
+    }
+    .tab-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+    label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 4px; color: var(--navy-2); }
+    input, select, textarea {
+      width: 100%;
+      padding: 9px 11px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 14px;
+      font-family: inherit;
+      background: #fff;
+    }
+    input:focus, select:focus, textarea:focus { outline: 2px solid #bae6fd; border-color: var(--primary); }
+    .btn {
+      border: none;
+      border-radius: 8px;
+      padding: 9px 14px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      text-decoration: none;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-outline { background: #fff; color: var(--navy); border: 1px solid #cbd5e1; }
+    .btn-outline:hover { background: #f8fafc; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-sm { padding: 5px 10px; font-size: 12px; }
+
+    .alert {
+      padding: 10px 14px;
+      border-radius: 8px;
+      margin-bottom: 14px;
+      font-size: 14px;
+      display: none;
+    }
+    .alert.show { display: block; }
+    .alert-ok { background: #dcfce7; color: #166534; border: 1px solid #bbf7d0; }
+    .alert-err { background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; }
+
+    .toolbar {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: end;
+      margin-bottom: 14px;
+    }
+    .toolbar > div { flex: 1; min-width: 150px; }
+
+    .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { padding: 10px 12px; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; }
+    th { background: #f8fafc; font-size: 12px; text-transform: uppercase; color: var(--muted); }
+    .actions { display: flex; gap: 6px; flex-wrap: wrap; }
+
+    .info-box {
+      background: #f0f9ff;
+      border: 1px solid #bae6fd;
+      border-radius: 10px;
+      padding: 14px;
+      margin-top: 12px;
+      font-size: 14px;
+    }
+    .kurs-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; margin-top: 10px; }
+    .kurs-item { background: #fff; border: 1px solid #bae6fd; border-radius: 8px; padding: 10px; text-align: center; }
+    .kurs-item strong { display: block; font-size: 16px; color: var(--navy); }
+    .kurs-item span { font-size: 12px; color: var(--muted); }
+
+    .quick-demo { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+    .hidden { display: none !important; }
+
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 13px;
+      padding: 16px;
+      border-top: 1px solid var(--border);
+      background: #fff;
+    }
+
+    @media (max-width: 640px) {
+      .header-inner { flex-direction: column; align-items: flex-start; }
+      .card { padding: 14px; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="brand">
+      <h1>Hotel Kahfi — Sistem Reservasi Hotel</h1>
+      <small>Proyek Akhir TWS • AL FATH MAULANA KAHFI (NIM: 23670081)</small>
+    </div>
+    <div class="header-right">
+      <a class="btn btn-outline btn-sm" href="../docs/" target="_blank">Swagger UI (/docs)</a>
+      <span id="userBadge" class="hidden"></span>
+      <button id="btnLogout" class="btn btn-danger btn-sm hidden" onclick="logout()">Keluar</button>
+    </div>
+  </div>
+</header>
+
+<main class="container">
+  <div id="globalAlert" class="alert"></div>
+
+  <!-- ================= HALAMAN AUTH (LOGIN & DAFTAR) ================= -->
+  <section id="authSection" class="auth-wrap card">
+    <div class="tabs">
+      <button id="tabLoginBtn" class="tab-btn active" onclick="switchAuthTab('login')">Masuk (Login)</button>
+      <button id="tabRegBtn" class="tab-btn" onclick="switchAuthTab('register')">Daftar Akun Tamu</button>
+    </div>
+
+    <!-- Form Login -->
+    <form id="formLogin" onsubmit="handleLogin(event)">
+      <div style="margin-bottom:12px;">
+        <label for="loginUsername">Username</label>
+        <input id="loginUsername" required placeholder="Masukkan username" autocomplete="username" />
+      </div>
+      <div style="margin-bottom:14px;">
+        <label for="loginPassword">Password</label>
+        <input id="loginPassword" type="password" required placeholder="Masukkan password" autocomplete="current-password" />
+      </div>
+      <button type="submit" class="btn btn-primary" style="width:100%; justify-content:center;">Masuk</button>
+
+      <div style="margin-top:14px; padding-top:12px; border-top:1px dashed var(--border);">
+        <small style="color:var(--muted); display:block; margin-bottom:6px;">Isi cepat akun uji (3 role):</small>
+        <div class="quick-demo">
+          <button type="button" class="btn btn-outline btn-sm" onclick="isiDemo('admin','Admin123!')">Admin</button>
+          <button type="button" class="btn btn-outline btn-sm" onclick="isiDemo('resepsionis','Resep123!')">Resepsionis</button>
+          <button type="button" class="btn btn-outline btn-sm" onclick="isiDemo('tamu1','Tamu1234!')">Tamu 1</button>
+        </div>
+      </div>
+    </form>
+
+    <!-- Form Register -->
+    <form id="formRegister" class="hidden" onsubmit="handleRegister(event)">
+      <div style="margin-bottom:10px;">
+        <label for="regNama">Nama Lengkap</label>
+        <input id="regNama" required minlength="2" placeholder="Nama lengkap Anda" />
+      </div>
+      <div style="margin-bottom:10px;">
+        <label for="regUsername">Username (4–30 huruf/angka)</label>
+        <input id="regUsername" required pattern="[A-Za-z0-9]{4,30}" placeholder="mis. siti2026" />
+      </div>
+      <div style="margin-bottom:10px;">
+        <label for="regEmail">Email</label>
+        <input id="regEmail" type="email" required placeholder="nama@email.com" />
+      </div>
+      <div style="margin-bottom:14px;">
+        <label for="regPassword">Password (minimal 8 karakter)</label>
+        <input id="regPassword" type="password" required minlength="8" placeholder="Minimal 8 karakter" />
+      </div>
+      <button type="submit" class="btn btn-primary" style="width:100%; justify-content:center;">Daftar (Role Otomatis: Tamu)</button>
+    </form>
+
+    <details style="margin-top:14px; font-size:12px; color:var(--muted);">
+      <summary style="cursor:pointer;">Pengaturan URL API Server</summary>
+      <div style="margin-top:8px;">
+        <input id="apiBaseInput" style="font-size:12px;" onchange="simpanApiBase()" />
+      </div>
+    </details>
+  </section>
+
+  <!-- ================= HALAMAN DASHBOARD SESUAI ROLE ================= -->
+  <section id="appSection" class="hidden">
+    <div class="card" style="padding:14px 18px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+      <div>
+        <strong id="welcomeText">Halo!</strong>
+        <div id="roleInfoText" style="font-size:13px; color:var(--muted);"></div>
+      </div>
+      <div style="font-size:12px; color:var(--muted);">
+        Token JWT disimpan di <code>sessionStorage</code> • <span id="tokenExpText"></span>
+      </div>
+    </div>
+
+    <div class="tabs" id="mainTabs">
+      <button class="tab-btn active" data-tab="kamar" onclick="switchMainTab('kamar')">Kamar Hotel</button>
+      <button class="tab-btn" data-tab="reservasi" onclick="switchMainTab('reservasi')">Reservasi</button>
+      <button class="tab-btn hidden" id="navUsers" data-tab="users" onclick="switchMainTab('users')">Kelola Pengguna (Admin)</button>
+      <button class="tab-btn hidden" id="navLogs" data-tab="logs" onclick="switchMainTab('logs')">Log API (Admin)</button>
+    </div>
+
+    <!-- ===== TAB 1: KAMAR HOTEL ===== -->
+    <div id="panel-kamar">
+      <!-- Form Tambah/Edit Kamar (khusus admin & resepsionis) -->
+      <div id="kamarFormCard" class="card hidden">
+        <h3 id="kamarFormTitle">Tambah Kamar Baru</h3>
+        <form onsubmit="simpanKamar(event)">
+          <input type="hidden" id="kamarIdEdit" />
+          <div class="form-grid">
+            <div><label>No. Kamar</label><input id="kNo" required placeholder="mis. 401" /></div>
+            <div><label>Tipe Kamar</label><input id="kTipe" required placeholder="Deluxe / Suite" /></div>
+            <div><label>Harga / Malam (IDR)</label><input id="kHarga" type="number" min="1" required placeholder="750000" /></div>
+            <div><label>Kapasitas</label><input id="kKapasitas" type="number" min="1" max="20" value="2" required /></div>
+            <div>
+              <label>Status</label>
+              <select id="kStatus">
+                <option value="tersedia">tersedia</option>
+                <option value="terisi">terisi</option>
+                <option value="perawatan">perawatan</option>
+              </select>
+            </div>
+          </div>
+          <div style="margin-top:12px; display:flex; gap:8px;">
+            <button type="submit" class="btn btn-primary">Simpan Kamar</button>
+            <button type="button" class="btn btn-outline" onclick="resetFormKamar()">Batal / Reset</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Daftar Kamar -->
+      <div class="card">
+        <h3>Daftar Kamar Hotel</h3>
+        <div class="toolbar">
+          <div><label>Cari</label><input id="filterKamarQ" placeholder="No kamar / tipe..." onkeyup="if(event.key==='Enter') muatKamar(1)" /></div>
+          <div>
+            <label>Status</label>
+            <select id="filterKamarStatus" onchange="muatKamar(1)">
+              <option value="">Semua status</option>
+              <option value="tersedia">tersedia</option>
+              <option value="terisi">terisi</option>
+              <option value="perawatan">perawatan</option>
+            </select>
+          </div>
+          <div>
+            <label>Urutkan</label>
+            <select id="filterKamarSort" onchange="muatKamar(1)">
+              <option value="no_kamar">No. Kamar (A-Z)</option>
+              <option value="harga_per_malam">Harga Termurah</option>
+              <option value="-harga_per_malam">Harga Termahal</option>
+              <option value="-kapasitas">Kapasitas Terbesar</option>
+            </select>
+          </div>
+          <div style="flex:0;"><button class="btn btn-primary" onclick="muatKamar(1)">Terapkan</button></div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>No</th><th>Tipe</th><th>Harga / Malam</th><th>Kapasitas</th><th>Status</th><th>Aksi</th></tr>
+            </thead>
+            <tbody id="tbodyKamar"></tbody>
+          </table>
+        </div>
+        <div id="kamarPager" style="margin-top:12px; display:flex; gap:8px; align-items:center; flex-wrap:wrap;"></div>
+
+        <!-- Panel Hasil API Pihak Ketiga 1: Kurs ExchangeRate-API -->
+        <div id="kursBox" class="info-box hidden"></div>
+      </div>
+    </div>
+
+    <!-- ===== TAB 2: RESERVASI ===== -->
+    <div id="panel-reservasi" class="hidden">
+      <div class="card">
+        <h3>Buat Reservasi Kamar Baru</h3>
+        <form onsubmit="buatReservasi(event)">
+          <div class="form-grid">
+            <div>
+              <label>Pilih Kamar</label>
+              <select id="resKamarId" required></select>
+            </div>
+            <div>
+              <label>Tanggal Check-in</label>
+              <input id="resCheckin" type="date" required onchange="cekHariLibur()" />
+            </div>
+            <div>
+              <label>Tanggal Check-out</label>
+              <input id="resCheckout" type="date" required />
+            </div>
+            <div>
+              <label>Catatan (opsional)</label>
+              <input id="resCatatan" placeholder="mis. Minta lantai tinggi" />
+            </div>
+          </div>
+          <div style="margin-top:12px; display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="submit" class="btn btn-primary">Pesan Sekarang</button>
+            <button type="button" class="btn btn-outline" onclick="cekHariLibur()">Cek Hari Libur Nasional (Nager.Date)</button>
+          </div>
+        </form>
+        <!-- Panel Hasil API Pihak Ketiga 2: Nager.Date -->
+        <div id="liburBox" class="info-box hidden"></div>
+      </div>
+
+      <div class="card">
+        <h3 id="resTableTitle">Daftar Reservasi</h3>
+        <div class="toolbar">
+          <div><label>Cari</label><input id="filterResQ" placeholder="No kamar / nama / catatan..." onkeyup="if(event.key==='Enter') muatReservasi(1)" /></div>
+          <div>
+            <label>Status</label>
+            <select id="filterResStatus" onchange="muatReservasi(1)">
+              <option value="">Semua</option>
+              <option value="pending">pending</option>
+              <option value="confirmed">confirmed</option>
+              <option value="checkin">checkin</option>
+              <option value="checkout">checkout</option>
+              <option value="batal">batal</option>
+            </select>
+          </div>
+          <div style="flex:0;"><button class="btn btn-primary" onclick="muatReservasi(1)">Cari</button></div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>ID</th><th>Tamu</th><th>Kamar</th><th>Check-in</th><th>Check-out</th><th>Total Harga</th><th>Status</th><th>Aksi</th></tr>
+            </thead>
+            <tbody id="tbodyReservasi"></tbody>
+          </table>
+        </div>
+        <div id="resPager" style="margin-top:12px; display:flex; gap:8px; align-items:center;"></div>
+      </div>
+    </div>
+
+    <!-- ===== TAB 3: KELOLA USER (KHUSUS ADMIN) ===== -->
+    <div id="panel-users" class="hidden">
+      <div class="card">
+        <h3>Manajemen Pengguna &amp; Role (Khusus Admin)</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>ID</th><th>Nama</th><th>Username</th><th>Email</th><th>Role Saat Ini</th><th>Ubah Role</th></tr>
+            </thead>
+            <tbody id="tbodyUsers"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== TAB 4: LOG API (KHUSUS ADMIN) ===== -->
+    <div id="panel-logs" class="hidden">
+      <div class="card">
+        <h3>Riwayat Log API &amp; Panggilan API Pihak Ketiga (Khusus Admin)</h3>
+        <div class="toolbar">
+          <div><label>Filter Status HTTP</label><input id="filterLogStatus" placeholder="mis. 200, 401, 403" /></div>
+          <div><label>Filter Username</label><input id="filterLogUser" placeholder="mis. admin, tamu1" /></div>
+          <div>
+            <label>Tipe Log</label>
+            <select id="filterLogTipe">
+              <option value="">Semua</option>
+              <option value="api">api (Internal)</option>
+              <option value="third_party">third_party (API Luar)</option>
+            </select>
+          </div>
+          <div style="flex:0;"><button class="btn btn-primary" onclick="muatLogs(1)">Filter</button></div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Waktu</th><th>Method</th><th>Path / URL</th><th>Status</th><th>User</th><th>Durasi</th><th>Tipe</th><th>Pesan</th></tr>
+            </thead>
+            <tbody id="tbodyLogs"></tbody>
+          </table>
+        </div>
+        <div id="logPager" style="margin-top:12px; display:flex; gap:8px; align-items:center;"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  Proyek Akhir Teknologi Web Service • <strong>AL FATH MAULANA KAHFI (23670081)</strong> •
+  Sumber API Luar: <a href="https://www.exchangerate-api.com" target="_blank">ExchangeRate-API</a> &amp;
+  <a href="https://date.nager.at" target="_blank">Nager.Date</a>
+</footer>
+
+<script>
+  // Auto-deteksi URL API: Docker (:8080) pakai root, MAMP pakai ../server
+  const defaultApiBase = (window.location.port === '8080') ? '' : '../server';
+  let API_BASE = sessionStorage.getItem('api_base') || defaultApiBase;
+  let currentUser = null;
+
+  document.getElementById('apiBaseInput').value = API_BASE;
+
+  function simpanApiBase() {
+    API_BASE = document.getElementById('apiBaseInput').value.replace(/\/+$/, '');
+    sessionStorage.setItem('api_base', API_BASE);
+    tampilPesan('URL API diperbarui: ' + (API_BASE || '(root)'), true);
+  }
+
+  function getToken() {
+    return sessionStorage.getItem('jwt_token');
+  }
+
+  function tampilPesan(teks, sukses = true) {
+    const el = document.getElementById('globalAlert');
+    el.textContent = teks;
+    el.className = 'alert show ' + (sukses ? 'alert-ok' : 'alert-err');
+    clearTimeout(window._alertTimer);
+    window._alertTimer = setTimeout(() => el.classList.remove('show'), 5000);
+  }
+
+  function rupiah(angka) {
+    return 'Rp ' + Number(angka || 0).toLocaleString('id-ID');
+  }
+
+  function esc(str) {
+    return String(str ?? '').replace(/[&<>"']/g, s => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));
+  }
+
+  async function apiFetch(endpoint, options = {}) {
+    const headers = options.headers || {};
+    const token = getToken();
+    if (token) headers['Authorization'] = 'Bearer ' + token;
+    if (options.body && !headers['Content-Type']) headers['Content-Type'] = 'application/json';
+
+    const res = await fetch(API_BASE + endpoint, { ...options, headers });
+    let data = {};
+    try { data = await res.json(); } catch (e) { data = { status: 'error', pesan: 'Respons server bukan JSON.' }; }
+
+    if (res.status === 401 && token && !endpoint.startsWith('/auth/login')) {
+      sessionStorage.removeItem('jwt_token');
+      tampilAuth();
+      tampilPesan('Sesi berakhir atau token tidak valid. Silakan login kembali.', false);
+    }
+    return { status: res.status, ok: res.ok, data };
+  }
+
+  // ================= AUTH =================
+  function switchAuthTab(tab) {
+    document.getElementById('formLogin').classList.toggle('hidden', tab !== 'login');
+    document.getElementById('formRegister').classList.toggle('hidden', tab !== 'register');
+    document.getElementById('tabLoginBtn').classList.toggle('active', tab === 'login');
+    document.getElementById('tabRegBtn').classList.toggle('active', tab === 'register');
+  }
+
+  function isiDemo(u, p) {
+    document.getElementById('loginUsername').value = u;
+    document.getElementById('loginPassword').value = p;
+  }
+
+  async function handleLogin(e) {
+    e.preventDefault();
+    const username = document.getElementById('loginUsername').value.trim();
+    const password = document.getElementById('loginPassword').value;
+    const r = await apiFetch('/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ username, password })
+    });
+    if (!r.ok) {
+      tampilPesan(r.data.pesan || 'Login gagal.', false);
+      return;
+    }
+    sessionStorage.setItem('jwt_token', r.data.token);
+    tampilPesan('Login berhasil sebagai ' + r.data.pengguna.role + '!', true);
+    await inisialisasiSesi();
+  }
+
+  async function handleRegister(e) {
+    e.preventDefault();
+    const payload = {
+      nama: document.getElementById('regNama').value.trim(),
+      username: document.getElementById('regUsername').value.trim(),
+      email: document.getElementById('regEmail').value.trim(),
+      password: document.getElementById('regPassword').value
+    };
+    const r = await apiFetch('/auth/register', { method: 'POST', body: JSON.stringify(payload) });
+    if (!r.ok) {
+      const detail = r.data.errors ? ' ' + Object.values(r.data.errors).join(' ') : '';
+      tampilPesan((r.data.pesan || 'Pendaftaran gagal.') + detail, false);
+      return;
+    }
+    tampilPesan('Pendaftaran berhasil! Role Anda: tamu. Silakan login.', true);
+    document.getElementById('loginUsername').value = payload.username;
+    document.getElementById('loginPassword').value = '';
+    switchAuthTab('login');
+  }
+
+  function logout() {
+    sessionStorage.removeItem('jwt_token');
+    currentUser = null;
+    tampilAuth();
+    tampilPesan('Anda telah keluar.', true);
+  }
+
+  function tampilAuth() {
+    document.getElementById('authSection').classList.remove('hidden');
+    document.getElementById('appSection').classList.add('hidden');
+    document.getElementById('userBadge').classList.add('hidden');
+    document.getElementById('btnLogout').classList.add('hidden');
+  }
+
+  async function inisialisasiSesi() {
+    if (!getToken()) { tampilAuth(); return; }
+    const r = await apiFetch('/auth/me');
+    if (!r.ok) { tampilAuth(); return; }
+
+    currentUser = r.data.data;
+    document.getElementById('authSection').classList.add('hidden');
+    document.getElementById('appSection').classList.remove('hidden');
+
+    const badge = document.getElementById('userBadge');
+    badge.className = 'badge badge-' + currentUser.role;
+    badge.textContent = currentUser.username + ' (' + currentUser.role + ')';
+    badge.classList.remove('hidden');
+    document.getElementById('btnLogout').classList.remove('hidden');
+
+    document.getElementById('welcomeText').textContent = 'Halo, ' + currentUser.nama + '!';
+    const desc = {
+      admin: 'Akses penuh: kelola kamar, semua reservasi, manajemen pengguna, dan log API.',
+      resepsionis: 'Akses operasional: tambah/ubah kamar dan konfirmasi/kelola semua reservasi tamu.',
+      tamu: 'Akses tamu: lihat kamar & kurs asing, cek hari libur, serta kelola reservasi milik Anda sendiri.'
+    };
+    document.getElementById('roleInfoText').textContent = desc[currentUser.role] || '';
+    document.getElementById('tokenExpText').textContent = 'Kedaluwarsa: ' + currentUser.token_exp;
+
+    const isAdmin = currentUser.role === 'admin';
+    const canEditKamar = isAdmin || currentUser.role === 'resepsionis';
+
+    document.getElementById('kamarFormCard').classList.toggle('hidden', !canEditKamar);
+    document.getElementById('navUsers').classList.toggle('hidden', !isAdmin);
+    document.getElementById('navLogs').classList.toggle('hidden', !isAdmin);
+    document.getElementById('resTableTitle').textContent = (currentUser.role === 'tamu')
+      ? 'Daftar Reservasi Milik Saya'
+      : 'Daftar Semua Reservasi Hotel';
+
+    switchMainTab('kamar');
+  }
+
+  function switchMainTab(tab) {
+    ['kamar', 'reservasi', 'users', 'logs'].forEach(t => {
+      document.getElementById('panel-' + t).classList.toggle('hidden', t !== tab);
+      const btn = document.querySelector(`#mainTabs [data-tab="${t}"]`);
+      if (btn) btn.classList.toggle('active', t === tab);
+    });
+    if (tab === 'kamar') muatKamar(1);
+    if (tab === 'reservasi') { muatDropdownKamar(); muatReservasi(1); }
+    if (tab === 'users') muatUsers();
+    if (tab === 'logs') muatLogs(1);
+  }
+
+  // ================= KAMAR & KURS =================
+  async function muatKamar(page = 1) {
+    const q = encodeURIComponent(document.getElementById('filterKamarQ').value.trim());
+    const status = encodeURIComponent(document.getElementById('filterKamarStatus').value);
+    const sort = encodeURIComponent(document.getElementById('filterKamarSort').value);
+    const r = await apiFetch(`/kamar?page=${page}&limit=8&q=${q}&status=${status}&sort=${sort}`);
+    if (!r.ok) { tampilPesan(r.data.pesan || 'Gagal memuat kamar.', false); return; }
+
+    const tbody = document.getElementById('tbodyKamar');
+    const list = r.data.data || [];
+    if (!list.length) {
+      tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:var(--muted);">Belum ada data kamar yang cocok.</td></tr>';
+    } else {
+      tbody.innerHTML = list.map(k => {
+        const canEdit = currentUser.role === 'admin' || currentUser.role === 'resepsionis';
+        const isAdmin = currentUser.role === 'admin';
+        return `<tr>
+          <td><strong>${esc(k.no_kamar)}</strong></td>
+          <td>${esc(k.tipe)}</td>
+          <td>${rupiah(k.harga_per_malam)}</td>
+          <td>${esc(k.kapasitas)} orang</td>
+          <td><span class="badge badge-${esc(k.status)}">${esc(k.status)}</span></td>
+          <td class="actions">
+            <button class="btn btn-outline btn-sm" onclick="cekKurs(${k.id})">Kurs Asing</button>
+            <button class="btn btn-primary btn-sm" onclick="pilihPesanKamar(${k.id})">Pesan</button>
+            ${canEdit ? `<button class="btn btn-outline btn-sm" onclick='editKamar(${JSON.stringify(k)})'>Edit</button>` : ''}
+            ${isAdmin ? `<button class="btn btn-danger btn-sm" onclick="hapusKamar(${k.id})">Hapus</button>` : ''}
+          </td>
+        </tr>`;
+      }).join('');
+    }
+    renderPager('kamarPager', r.data.meta, 'muatKamar');
+  }
+
+  function editKamar(k) {
+    document.getElementById('kamarIdEdit').value = k.id;
+    document.getElementById('kamarFormTitle').textContent = 'Edit Kamar #' + k.no_kamar;
+    document.getElementById('kNo').value = k.no_kamar;
+    document.getElementById('kTipe').value = k.tipe;
+    document.getElementById('kHarga').value = k.harga_per_malam;
+    document.getElementById('kKapasitas').value = k.kapasitas;
+    document.getElementById('kStatus').value = k.status;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function resetFormKamar() {
+    document.getElementById('kamarIdEdit').value = '';
+    document.getElementById('kamarFormTitle').textContent = 'Tambah Kamar Baru';
+    document.getElementById('kNo').value = '';
+    document.getElementById('kTipe').value = '';
+    document.getElementById('kHarga').value = '';
+    document.getElementById('kKapasitas').value = 2;
+    document.getElementById('kStatus').value = 'tersedia';
+  }
+
+  async function simpanKamar(e) {
+    e.preventDefault();
+    const idEdit = document.getElementById('kamarIdEdit').value;
+    const payload = {
+      no_kamar: document.getElementById('kNo').value.trim(),
+      tipe: document.getElementById('kTipe').value.trim(),
+      harga_per_malam: Number(document.getElementById('kHarga').value),
+      kapasitas: Number(document.getElementById('kKapasitas').value),
+      status: document.getElementById('kStatus').value
+    };
+    const r = await apiFetch(idEdit ? `/kamar/${idEdit}` : '/kamar', {
+      method: idEdit ? 'PUT' : 'POST',
+      body: JSON.stringify(payload)
+    });
+    if (!r.ok) { tampilPesan(r.data.pesan || 'Gagal menyimpan kamar.', false); return; }
+    tampilPesan(r.data.pesan, true);
+    resetFormKamar();
+    muatKamar(1);
+  }
+
+  async function hapusKamar(id) {
+    if (!confirm('Yakin ingin menghapus kamar ini?')) return;
+    const r = await apiFetch(`/kamar/${id}`, { method: 'DELETE' });
+    if (!r.ok) { tampilPesan(r.data.pesan || 'Gagal menghapus kamar.', false); return; }
+    tampilPesan(r.data.pesan, true);
+    muatKamar(1);
+  }
+
+  async function cekKurs(idKamar) {
+    const box = document.getElementById('kursBox');
+    box.classList.remove('hidden');
+    box.innerHTML = 'Memuat kurs mata uang dari ExchangeRate-API...';
+    const r = await apiFetch(`/kamar/${idKamar}/kurs`);
+    if (!r.ok) {
+      box.innerHTML = `<strong style="color:var(--danger);">Gagal memuat kurs:</strong> ${esc(r.data.pesan)}`;
+      return;
+    }
+    const d = r.data.data;
+    const est = d.estimasi_harga || {};
+    box.innerHTML = `
+      <div><strong>Estimasi Kurs — Kamar ${esc(d.kamar.no_kamar)} (${esc(d.kamar.tipe)})</strong> • ${rupiah(d.kamar.harga_idr)} / malam</div>
+      <div class="kurs-grid">
+        <div class="kurs-item"><strong>$${esc(est.USD)}</strong><span>USD</span></div>
+        <div class="kurs-item"><strong>&euro;${esc(est.EUR)}</strong><span>EUR</span></div>
+        <div class="kurs-item"><strong>S$${esc(est.SGD)}</strong><span>SGD</span></div>
+        <div class="kurs-item"><strong>RM ${esc(est.MYR)}</strong><span>MYR</span></div>
+      </div>
+      <div style="margin-top:8px; font-size:12px; color:var(--muted);">
+        Sumber: ${esc(r.data.sumber)} • ${esc(r.data.catatan)}
+      </div>
+    `;
+  }
+
+  function pilihPesanKamar(idKamar) {
+    switchMainTab('reservasi');
+    setTimeout(() => { document.getElementById('resKamarId').value = String(idKamar); }, 250);
+  }
+
+  // ================= RESERVASI & CEK LIBUR =================
+  async function muatDropdownKamar() {
+    const r = await apiFetch('/kamar?page=1&limit=50&sort=no_kamar');
+    if (!r.ok) return;
+    const sel = document.getElementById('resKamarId');
+    const prev = sel.value;
+    sel.innerHTML = (r.data.data || []).map(k =>
+      `<option value="${k.id}">Kamar ${esc(k.no_kamar)} — ${esc(k.tipe)} (${rupiah(k.harga_per_malam)}/malam)</option>`
+    ).join('');
+    if (prev) sel.value = prev;
+  }
+
+  async function cekHariLibur() {
+    const tgl = document.getElementById('resCheckin').value;
+    const box = document.getElementById('liburBox');
+    box.classList.remove('hidden');
+    box.innerHTML = 'Mengecek kalender hari libur nasional (Nager.Date)...';
+    const qs = tgl ? `?tanggal=${encodeURIComponent(tgl)}` : '';
+    const r = await apiFetch('/reservasi/cek-libur' + qs);
+    if (!r.ok) {
+      box.innerHTML = `<strong style="color:var(--danger);">Gagal cek libur:</strong> ${esc(r.data.pesan)}`;
+      return;
+    }
+    const d = r.data.data;
+    const infoLibur = d.apakah_hari_libur
+      ? `<strong>Hari Libur Nasional: ${esc(d.detail_libur.nama_lokal)}</strong>`
+      : (d.apakah_akhir_pekan ? '<strong>Akhir Pekan (Sabtu/Minggu)</strong>' : 'Bukan hari libur nasional');
+    box.innerHTML = `
+      <div>Tanggal <strong>${esc(d.tanggal)}</strong>: ${infoLibur}</div>
+      <div>Rekomendasi Tarif: <strong>${esc(d.rekomendasi_tarif)}</strong></div>
+      <div style="margin-top:6px; font-size:12px; color:var(--muted);">Sumber: ${esc(r.data.sumber)} • ${esc(r.data.catatan)}</div>
+    `;
+  }
+
+  async function buatReservasi(e) {
+    e.preventDefault();
+    const payload = {
+      kamar_id: Number(document.getElementById('resKamarId').value),
+      tanggal_checkin: document.getElementById('resCheckin').value,
+      tanggal_checkout: document.getElementById('resCheckout').value,
+      catatan: document.getElementById('resCatatan').value.trim()
+    };
+    const r = await apiFetch('/reservasi', { method: 'POST', body: JSON.stringify(payload) });
+    if (!r.ok) {
+      const detail = r.data.errors ? ' ' + Object.values(r.data.errors).join(' ') : '';
+      tampilPesan((r.data.pesan || 'Gagal membuat reservasi.') + detail, false);
+      return;
+    }
+    tampilPesan('Reservasi berhasil dibuat! Total: ' + rupiah(r.data.data.total_harga), true);
+    document.getElementById('resCatatan').value = '';
+    muatReservasi(1);
+  }
+
+  async function muatReservasi(page = 1) {
+    const q = encodeURIComponent(document.getElementById('filterResQ').value.trim());
+    const status = encodeURIComponent(document.getElementById('filterResStatus').value);
+    const r = await apiFetch(`/reservasi?page=${page}&limit=10&q=${q}&status=${status}`);
+    if (!r.ok) { tampilPesan(r.data.pesan || 'Gagal memuat reservasi.', false); return; }
+
+    const tbody = document.getElementById('tbodyReservasi');
+    const list = r.data.data || [];
+    const isStaff = currentUser.role === 'admin' || currentUser.role === 'resepsionis';
+    if (!list.length) {
+      tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; color:var(--muted);">Belum ada reservasi.</td></tr>';
+    } else {
+      tbody.innerHTML = list.map(x => `<tr>
+        <td>#${x.id}</td>
+        <td>${esc(x.nama_tamu)} <small style="color:var(--muted);">(${esc(x.username)})</small></td>
+        <td>${esc(x.no_kamar)} (${esc(x.tipe_kamar)})</td>
+        <td>${esc(x.tanggal_checkin)}</td>
+        <td>${esc(x.tanggal_checkout)}</td>
+        <td><strong>${rupiah(x.total_harga)}</strong></td>
+        <td><span class="badge badge-${esc(x.status)}">${esc(x.status)}</span></td>
+        <td class="actions">
+          ${isStaff ? `
+            <select style="width:auto; padding:4px 8px; font-size:12px;" onchange="ubahStatusReservasi(${x.id}, this.value)">
+              ${['pending','confirmed','checkin','checkout','batal'].map(s => `<option value="${s}" ${x.status===s?'selected':''}>${s}</option>`).join('')}
+            </select>
+          ` : (x.status !== 'batal' ? `<button class="btn btn-outline btn-sm" onclick="ubahStatusReservasi(${x.id}, 'batal')">Batalkan</button>` : '')}
+          <button class="btn btn-danger btn-sm" onclick="hapusReservasi(${x.id})">Hapus</button>
+        </td>
+      </tr>`).join('');
+    }
+    renderPager('resPager', r.data.meta, 'muatReservasi');
+  }
+
+  async function ubahStatusReservasi(id, statusBaru) {
+    const r = await apiFetch(`/reservasi/${id}`, { method: 'PATCH', body: JSON.stringify({ status: statusBaru }) });
+    if (!r.ok) { tampilPesan(r.data.pesan || 'Gagal ubah status.', false); muatReservasi(1); return; }
+    tampilPesan(`Status reservasi #${id} diubah menjadi ${statusBaru}.`, true);
+    muatReservasi(1);
+  }
+
+  async function hapusReservasi(id) {
+    if (!confirm('Hapus reservasi #' + id + '?')) return;
+    const r = await apiFetch(`/reservasi/${id}`, { method: 'DELETE' });
+    if (!r.ok) { tampilPesan(r.data.pesan || 'Gagal menghapus reservasi.', false); return; }
+    tampilPesan(r.data.pesan, true);
+    muatReservasi(1);
+  }
+
+  // ================= USERS (ADMIN) =================
+  async function muatUsers() {
+    const r = await apiFetch('/users');
+    if (!r.ok) { tampilPesan(r.data.pesan || 'Gagal memuat pengguna.', false); return; }
+    document.getElementById('tbodyUsers').innerHTML = (r.data.data || []).map(u => `<tr>
+      <td>${u.id}</td>
+      <td>${esc(u.nama)}</td>
+      <td><code>${esc(u.username)}</code></td>
+      <td>${esc(u.email)}</td>
+      <td><span class="badge badge-${esc(u.role)}">${esc(u.role)}</span></td>
+      <td>
+        <select style="width:auto; padding:5px 8px;" onchange="ubahRoleUser(${u.id}, this.value)">
+          ${['admin','resepsionis','tamu'].map(role => `<option value="${role}" ${u.role===role?'selected':''}>${role}</option>`).join('')}
+        </select>
+      </td>
+    </tr>`).join('');
+  }
+
+  async function ubahRoleUser(id, roleBaru) {
+    const r = await apiFetch(`/users/${id}/role`, { method: 'PATCH', body: JSON.stringify({ role: roleBaru }) });
+    if (!r.ok) { tampilPesan(r.data.pesan || 'Gagal mengubah role.', false); muatUsers(); return; }
+    tampilPesan(`Role user #${id} berhasil diubah ke ${roleBaru}.`, true);
+    muatUsers();
+  }
+
+  // ================= LOGS (ADMIN) =================
+  async function muatLogs(page = 1) {
+    const status = encodeURIComponent(document.getElementById('filterLogStatus').value.trim());
+    const user = encodeURIComponent(document.getElementById('filterLogUser').value.trim());
+    const tipe = encodeURIComponent(document.getElementById('filterLogTipe').value);
+    const r = await apiFetch(`/logs?page=${page}&limit=15&status=${status}&username=${user}&tipe=${tipe}`);
+    if (!r.ok) { tampilPesan(r.data.pesan || 'Gagal memuat log.', false); return; }
+    document.getElementById('tbodyLogs').innerHTML = (r.data.data || []).map(l => {
+      const cls = (l.status >= 200 && l.status < 300) ? 'badge-200' : 'badge-err';
+      return `<tr>
+        <td>${esc(l.waktu)}</td>
+        <td><strong>${esc(l.method)}</strong></td>
+        <td style="max-width:260px; overflow:hidden; text-overflow:ellipsis;" title="${esc(l.path)}">${esc(l.path)}</td>
+        <td><span class="badge ${cls}">${esc(l.status)}</span></td>
+        <td>${esc(l.username || '-')}</td>
+        <td>${esc(l.durasi_ms)} ms</td>
+        <td><code>${esc(l.tipe)}</code></td>
+        <td style="max-width:240px; overflow:hidden; text-overflow:ellipsis;" title="${esc(l.pesan)}">${esc(l.pesan)}</td>
+      </tr>`;
+    }).join('');
+    renderPager('logPager', r.data.meta, 'muatLogs');
+  }
+
+  function renderPager(elId, meta, fnName) {
+    const el = document.getElementById(elId);
+    if (!meta || meta.total_pages <= 1) {
+      el.innerHTML = meta ? `<small style="color:var(--muted);">Total ${meta.total} data</small>` : '';
+      return;
+    }
+    el.innerHTML = `
+      <button class="btn btn-outline btn-sm" ${meta.page <= 1 ? 'disabled' : ''} onclick="${fnName}(${meta.page - 1})">&larr; Sebelumnya</button>
+      <small style="color:var(--muted);">Halaman ${meta.page} / ${meta.total_pages} (Total ${meta.total})</small>
+      <button class="btn btn-outline btn-sm" ${meta.page >= meta.total_pages ? 'disabled' : ''} onclick="${fnName}(${meta.page + 1})">Berikutnya &rarr;</button>
+    `;
+  }
+
+  // Mulai aplikasi
+  inisialisasiSesi();
+</script>
+</body>
+</html>

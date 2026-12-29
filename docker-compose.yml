@@ -1,0 +1,65 @@
+# =====================================================================
+# docker-compose.yml  --  Menjalankan seluruh stack dengan 1 perintah:
+#   cp .env.example .env
+#   docker compose up -d --build
+#
+# Akses setelah berjalan:
+#   - API Root   : http://localhost:8080/
+#   - Client Web : http://localhost:8080/client/
+#   - Swagger UI : http://localhost:8080/docs/
+#   - phpMyAdmin : http://localhost:8081/
+# =====================================================================
+
+services:
+  db:
+    image: mariadb:11.4
+    restart: unless-stopped
+    environment:
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-root_docker_hotel_23670081}
+      MARIADB_DATABASE: ${DB_NAME:-hotel_db}
+      MARIADB_USER: ${DOCKER_DB_USER:-hotel_user}
+      MARIADB_PASSWORD: ${DOCKER_DB_PASS:-hotel_pass_23670081}
+    volumes:
+      - db_data:/var/lib/mysql
+      - ./database/hotel_db.sql:/docker-entrypoint-initdb.d/01-hotel_db.sql:ro
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+
+  api:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    environment:
+      DB_HOST: db
+      DB_PORT: "3306"
+      DB_NAME: ${DB_NAME:-hotel_db}
+      DB_USER: ${DOCKER_DB_USER:-hotel_user}
+      DB_PASS: ${DOCKER_DB_PASS:-hotel_pass_23670081}
+      JWT_SECRET: ${JWT_SECRET:-rahasia-hotel-23670081-ganti-dengan-teks-acak-panjang-minimal-32-karakter}
+      JWT_EXPIRE: ${JWT_EXPIRE:-3600}
+      LOGIN_RATE_LIMIT: ${LOGIN_RATE_LIMIT:-5}
+      GENERAL_RATE_LIMIT: ${GENERAL_RATE_LIMIT:-120}
+      EXCHANGE_RATE_URL: ${EXCHANGE_RATE_URL:-https://open.er-api.com/v6/latest/IDR}
+      NAGER_DATE_URL: ${NAGER_DATE_URL:-https://date.nager.at/api/v3/PublicHolidays}
+      EXTERNAL_API_TIMEOUT: ${EXTERNAL_API_TIMEOUT:-5}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  phpmyadmin:
+    image: phpmyadmin:5
+    restart: unless-stopped
+    ports:
+      - "8081:80"
+    environment:
+      PMA_HOST: db
+    depends_on:
+      - db
+
+volumes:
+  db_data:

@@ -1,0 +1,1689 @@
+{
+  "info": {
+    "name": "Proyek Akhir TWS - API Reservasi Hotel (23670081) - Tahap 1-4 (F1-F6)",
+    "description": "Koleksi pengujian lengkap F1–F6 (39 request otomatis, termasuk integrasi API pihak ketiga ExchangeRate-API & Nager.Date) — AL FATH MAULANA KAHFI (23670081).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost/tws/proyek-akhir-23670081/server"
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "token_admin",
+      "value": ""
+    },
+    {
+      "key": "token_resepsionis",
+      "value": ""
+    },
+    {
+      "key": "token_tamu",
+      "value": ""
+    },
+    {
+      "key": "token_tamu1",
+      "value": ""
+    },
+    {
+      "key": "username_baru",
+      "value": ""
+    },
+    {
+      "key": "email_baru",
+      "value": ""
+    },
+    {
+      "key": "id_user_baru",
+      "value": ""
+    },
+    {
+      "key": "no_kamar_baru",
+      "value": ""
+    },
+    {
+      "key": "id_kamar_baru",
+      "value": ""
+    },
+    {
+      "key": "id_reservasi_baru",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "01. GET / Health Check (200)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": []
+        }
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200 OK', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "02. POST /auth/register Validasi Gagal (422)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/auth/register",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "auth",
+            "register"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nama\": \"A\",\n  \"username\": \"ab\",\n  \"email\": \"salah\",\n  \"password\": \"123\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 422', () => pm.response.to.have.status(422));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "03. POST /auth/register Tamu Baru Otomatis (201)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/auth/register",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "auth",
+            "register"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nama\": \"Andi Wijaya\",\n  \"username\": \"{{username_baru}}\",\n  \"email\": \"{{email_baru}}\",\n  \"password\": \"Password123\",\n  \"role\": \"admin\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const unik = Date.now().toString().slice(-6);",
+              "pm.collectionVariables.set('username_baru', 'tamu' + unik);",
+              "pm.collectionVariables.set('email_baru', 'tamu' + unik + '@email.com');",
+              "pm.collectionVariables.set('no_kamar_baru', '9' + unik.slice(-3));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 201 Created', () => pm.response.to.have.status(201));",
+              "const r = pm.response.json();",
+              "pm.test('Role otomatis tamu & tanpa password', () => {",
+              "    pm.expect(r.data.role).to.eql('tamu');",
+              "    pm.expect(r.data).to.not.have.property('password_hash');",
+              "});",
+              "pm.collectionVariables.set('id_user_baru', r.data.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "04. POST /auth/register Duplikat (409)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/auth/register",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "auth",
+            "register"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nama\": \"Duplikat\",\n  \"username\": \"{{username_baru}}\",\n  \"email\": \"{{email_baru}}\",\n  \"password\": \"Password123\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 409 Conflict', () => pm.response.to.have.status(409));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "05. POST /auth/login Password Salah (401)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/auth/login",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "auth",
+            "login"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"admin\",\n  \"password\": \"SalahPassword1\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 401', () => pm.response.to.have.status(401));",
+              "pm.test('Pesan seragam', () => pm.expect(pm.response.json().pesan).to.eql('Username atau password salah.'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "06. POST /auth/login Tamu Baru -> Simpan token_tamu (200)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/auth/login",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "auth",
+            "login"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"{{username_baru}}\",\n  \"password\": \"Password123\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('token_tamu', pm.response.json().token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "07. POST /auth/login Tamu1 Seed -> Simpan token_tamu1 (200)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/auth/login",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "auth",
+            "login"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"tamu1\",\n  \"password\": \"Tamu1234!\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('token_tamu1', pm.response.json().token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "08. POST /auth/login Resepsionis -> Simpan token_resepsionis (200)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/auth/login",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "auth",
+            "login"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"resepsionis\",\n  \"password\": \"Resep123!\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('token_resepsionis', pm.response.json().token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "09. POST /auth/login Admin -> Simpan token_admin (200)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/auth/login",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "auth",
+            "login"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"admin\",\n  \"password\": \"Admin123!\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('token_admin', pm.response.json().token);",
+              "pm.collectionVariables.set('token', pm.response.json().token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "10. GET /auth/me Tanpa Token (401)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/auth/me",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "auth",
+            "me"
+          ]
+        }
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 401', () => pm.response.to.have.status(401));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "11. GET /auth/me Token Admin (200)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token_admin}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/auth/me",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "auth",
+            "me"
+          ]
+        }
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "12. GET /users Pakai Token Tamu Ditolak (403)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token_tamu}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/users",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "users"
+          ]
+        }
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 403', () => pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "13. GET /users Pakai Token Admin (200)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token_admin}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/users",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "users"
+          ]
+        }
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "14. PATCH /users/{{id_user_baru}}/role Naikkan lalu Kembalikan (200)",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token_admin}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/users/{{id_user_baru}}/role",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "users",
+            "{{id_user_baru}}",
+            "role"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"role\": \"tamu\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "15. GET /kamar Tanpa Token (401)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/kamar",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "kamar"
+          ]
+        }
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 401', () => pm.response.to.have.status(401));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "16. GET /kamar Daftar + Paginasi + Cari + Sort (200)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token_tamu}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/kamar?page=1&limit=5&q=Deluxe&sort=-harga_per_malam",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "kamar"
+          ],
+          "query": [
+            {
+              "key": "page",
+              "value": "1"
+            },
+            {
+              "key": "limit",
+              "value": "5"
+            },
+            {
+              "key": "q",
+              "value": "Deluxe"
+            },
+            {
+              "key": "sort",
+              "value": "-harga_per_malam"
+            }
+          ]
+        }
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "const r = pm.response.json();",
+              "pm.test('Ada meta paginasi dan array data', () => {",
+              "    pm.expect(r.meta).to.have.property('total');",
+              "    pm.expect(r.data).to.be.an('array');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "17. GET /kamar/1 Detail Satu Kamar (200)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token_tamu}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/kamar/1",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "kamar",
+            "1"
+          ]
+        }
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "18. POST /kamar Pakai Token Tamu Ditolak (403)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token_tamu}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/kamar",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "kamar"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"no_kamar\": \"888\",\n  \"tipe\": \"VIP\",\n  \"harga_per_malam\": 900000,\n  \"kapasitas\": 2\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 403', () => pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "19. POST /kamar Tambah Kamar Pakai Token Resepsionis (201)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token_resepsionis}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/kamar",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "kamar"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"no_kamar\": \"{{no_kamar_baru}}\",\n  \"tipe\": \"Executive Suite\",\n  \"harga_per_malam\": 1600000,\n  \"kapasitas\": 3,\n  \"status\": \"tersedia\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 201 Created', () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set('id_kamar_baru', pm.response.json().data.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "20. POST /kamar Nomor Kamar Duplikat (409)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token_resepsionis}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/kamar",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "kamar"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"no_kamar\": \"{{no_kamar_baru}}\",\n  \"tipe\": \"Duplikat\",\n  \"harga_per_malam\": 500000,\n  \"kapasitas\": 2\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 409 Conflict', () => pm.response.to.have.status(409));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "21. PUT /kamar/{{id_kamar_baru}} Ubah Harga Kamar (200)",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token_resepsionis}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/kamar/{{id_kamar_baru}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "kamar",
+            "{{id_kamar_baru}}"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"no_kamar\": \"{{no_kamar_baru}}\",\n  \"tipe\": \"Executive Suite Plus\",\n  \"harga_per_malam\": 1750000,\n  \"kapasitas\": 4,\n  \"status\": \"tersedia\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "pm.test('Harga terupdate', () => pm.expect(pm.response.json().data.harga_per_malam).to.eql(1750000));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "22. DELETE /kamar/{{id_kamar_baru}} Pakai Token Resepsionis Ditolak (403)",
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token_resepsionis}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/kamar/{{id_kamar_baru}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "kamar",
+            "{{id_kamar_baru}}"
+          ]
+        }
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 403 hanya admin', () => pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "23. POST /reservasi Validasi Tanggal Terbalik (422)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token_tamu}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/reservasi",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "reservasi"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"kamar_id\": {{id_kamar_baru}},\n  \"tanggal_checkin\": \"2027-02-15\",\n  \"tanggal_checkout\": \"2027-02-10\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 422', () => pm.response.to.have.status(422));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "24. POST /reservasi Tamu Baru Pesan Kamar (201)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token_tamu}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/reservasi",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "reservasi"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"kamar_id\": {{id_kamar_baru}},\n  \"tanggal_checkin\": \"2027-03-01\",\n  \"tanggal_checkout\": \"2027-03-03\",\n  \"catatan\": \"Minta bantal ekstra\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 201 Created', () => pm.response.to.have.status(201));",
+              "const r = pm.response.json();",
+              "pm.test('Total harga otomatis = 2 malam x 1750000', () => pm.expect(Number(r.data.total_harga)).to.eql(3500000));",
+              "pm.collectionVariables.set('id_reservasi_baru', r.data.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "25. POST /reservasi Jadwal Bentrok di Kamar Sama (409)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token_tamu1}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/reservasi",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "reservasi"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"kamar_id\": {{id_kamar_baru}},\n  \"tanggal_checkin\": \"2027-03-02\",\n  \"tanggal_checkout\": \"2027-03-04\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 409 bentrok jadwal', () => pm.response.to.have.status(409));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "26. GET /reservasi Tamu Baru Hanya Lihat Miliknya (200)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token_tamu}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/reservasi?page=1&limit=10",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "reservasi"
+          ],
+          "query": [
+            {
+              "key": "page",
+              "value": "1"
+            },
+            {
+              "key": "limit",
+              "value": "10"
+            }
+          ]
+        }
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "pm.test('Scope milik_sendiri', () => pm.expect(pm.response.json().meta.scope).to.eql('milik_sendiri'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "27. GET /reservasi/{{id_reservasi_baru}} Diakses Tamu Lain -> Ditolak (403)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token_tamu1}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/reservasi/{{id_reservasi_baru}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "reservasi",
+            "{{id_reservasi_baru}}"
+          ]
+        }
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 403 kepemilikan data', () => pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "28. PATCH /reservasi/{{id_reservasi_baru}} Tamu Coba Confirm Sendiri -> Ditolak (403)",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token_tamu}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/reservasi/{{id_reservasi_baru}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "reservasi",
+            "{{id_reservasi_baru}}"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"confirmed\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 403 tamu tidak boleh confirm sendiri', () => pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "29. PATCH /reservasi/{{id_reservasi_baru}} Resepsionis Konfirmasi (200)",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token_resepsionis}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/reservasi/{{id_reservasi_baru}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "reservasi",
+            "{{id_reservasi_baru}}"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"confirmed\",\n  \"catatan\": \"Sudah diverifikasi resepsionis\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "pm.test('Status jadi confirmed', () => pm.expect(pm.response.json().data.status).to.eql('confirmed'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "30. DELETE /kamar/{{id_kamar_baru}} Gagal Karena Ada Reservasi (409)",
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token_admin}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/kamar/{{id_kamar_baru}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "kamar",
+            "{{id_kamar_baru}}"
+          ]
+        }
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 409 ada reservasi terkait', () => pm.response.to.have.status(409));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "31. DELETE /reservasi/{{id_reservasi_baru}} Tamu Hapus Miliknya (200)",
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token_tamu}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/reservasi/{{id_reservasi_baru}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "reservasi",
+            "{{id_reservasi_baru}}"
+          ]
+        }
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "32. DELETE /kamar/{{id_kamar_baru}} Admin Hapus Kamar (200)",
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token_admin}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/kamar/{{id_kamar_baru}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "kamar",
+            "{{id_kamar_baru}}"
+          ]
+        }
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "33. GET /logs Pakai Token Resepsionis Ditolak (403)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token_resepsionis}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/logs",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "logs"
+          ]
+        }
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 403 khusus admin', () => pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "34. GET /logs Pakai Token Admin + Filter & Paginasi (200)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token_admin}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/logs?page=1&limit=10&status=200",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "logs"
+          ],
+          "query": [
+            {
+              "key": "page",
+              "value": "1"
+            },
+            {
+              "key": "limit",
+              "value": "10"
+            },
+            {
+              "key": "status",
+              "value": "200"
+            }
+          ]
+        }
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "const r = pm.response.json();",
+              "pm.test('Log mencatat durasi_ms dan meta paginasi', () => {",
+              "    pm.expect(r.data).to.be.an('array').and.not.be.empty;",
+              "    pm.expect(r.data[0]).to.have.property('durasi_ms');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "35. GET /kamar/1/kurs Konversi Harga via ExchangeRate-API (200)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token_tamu}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/kamar/1/kurs?refresh=1",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "kamar",
+            "1",
+            "kurs"
+          ],
+          "query": [
+            {
+              "key": "refresh",
+              "value": "1"
+            }
+          ]
+        }
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+              "const r = pm.response.json();",
+              "pm.test('Mengembalikan estimasi USD/EUR/SGD dan sumber atribusi', () => {",
+              "    pm.expect(r.sumber).to.include('Exchange Rate API');",
+              "    pm.expect(r.data.estimasi_harga).to.have.property('USD');",
+              "    pm.expect(r.data.estimasi_harga).to.have.property('SGD');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "36. GET /kamar/99999/kurs Kamar Tidak Ada (404)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token_tamu}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/kamar/99999/kurs",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "kamar",
+            "99999",
+            "kurs"
+          ]
+        }
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 404 Not Found', () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "37. GET /reservasi/cek-libur?tanggal=2026-08-17 via Nager.Date (200)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token_tamu}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/reservasi/cek-libur?tanggal=2026-08-17&refresh=1",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "reservasi",
+            "cek-libur"
+          ],
+          "query": [
+            {
+              "key": "tanggal",
+              "value": "2026-08-17"
+            },
+            {
+              "key": "refresh",
+              "value": "1"
+            }
+          ]
+        }
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+              "const r = pm.response.json();",
+              "pm.test('Terdeteksi Hari Libur Nasional & mencantumkan sumber Nager.Date', () => {",
+              "    pm.expect(r.sumber).to.include('Nager.Date');",
+              "    pm.expect(r.data.apakah_hari_libur).to.eql(true);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "38. GET /reservasi/cek-libur Format Tanggal Salah (422)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token_tamu}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/reservasi/cek-libur?tanggal=17-08-2026",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "reservasi",
+            "cek-libur"
+          ],
+          "query": [
+            {
+              "key": "tanggal",
+              "value": "17-08-2026"
+            }
+          ]
+        }
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 422 format tanggal salah', () => pm.response.to.have.status(422));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "39. GET /logs?tipe=third_party Cek Log Panggilan API Luar (200)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token_admin}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/logs?tipe=third_party&limit=10",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "logs"
+          ],
+          "query": [
+            {
+              "key": "tipe",
+              "value": "third_party"
+            },
+            {
+              "key": "limit",
+              "value": "10"
+            }
+          ]
+        }
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+              "const r = pm.response.json();",
+              "pm.test('Panggilan ke API pihak ketiga tercatat di log_api', () => {",
+              "    pm.expect(r.data).to.be.an('array').and.not.be.empty;",
+              "    pm.expect(r.data[0].tipe).to.eql('third_party');",
+              "});"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
